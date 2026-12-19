@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Redirigiendo...</title>
+  <style>
+    body { font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f4f4f5; color: #333; }
+  </style>
+</head>
+<body>
+  <p>Redirigiendo...</p>
+
+  <script>
+    async function redirect() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+
+      if (!id) {
+        document.body.innerHTML = '<p>Enlace no válido.</p>';
+        return;
+      }
+
+      try {
+        // El "?t=" evita que el navegador use una versión vieja en caché
+        const res = await fetch(`links.json?t=${Date.now()}`);
+        const links = await res.json();
+
+        if (links[id]) {
+          window.location.replace(links[id]);
+        } else {
+          document.body.innerHTML = '<p>Este código QR no existe o fue desactivado.</p>';
+        }
+      } catch (error) {
+        document.body.innerHTML = '<p>Error al cargar el destino.</p>';
+      }
+    }
+
+    redirect();
+  </script>
+</body>
+</html>
