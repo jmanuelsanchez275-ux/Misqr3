@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis Códigos QR Dinámicos</title>
+  <!-- Librería gratuita para generar QR en el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; background: #f9fafb; color: #111827; }
+    h1 { margin-bottom: 8px; }
+    p.subtitle { color: #6b7280; margin-bottom: 30px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+    .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
+    .qr-box { display: flex; justify-content: center; margin: 15px 0; }
+    .id-title { font-weight: bold; font-size: 1.1rem; margin-bottom: 4px; }
+    .dest-url { font-size: 0.85rem; color: #4b5563; word-break: break-all; margin-bottom: 12px; min-height: 2.4em; }
+    button { background: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+  <h1>Mis Códigos QR Dinámicos</h1>
+  <p class="subtitle">Edita el archivo <strong>links.json</strong> para cambiar el destino sin volver a imprimir los QR.</p>
+
+  <div id="qr-container" class="grid">Cargando códigos...</div>
+
+  <script>
+    // Detecta automáticamente tu dominio o subcarpeta actual
+    const baseUrl = window.location.href.split('?')[0].replace(/index\.html$/, '');
+
+    async function loadQRs() {
+      const container = document.getElementById('qr-container');
+      try {
+        const res = await fetch(`links.json?t=${Date.now()}`);
+        const links = await res.json();
+        container.innerHTML = '';
+
+        Object.entries(links).forEach(([id, destination]) => {
+          // Esta es la URL permanente que irá dentro del QR
+          const dynamicUrl = `${baseUrl}go.html?id=${encodeURIComponent(id)}`;
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="id-title">/${id}</div>
+            <div class="dest-url">→ ${destination}</div>
+            <div class="qr-box" id="qr-${id}"></div>
+            <button onclick="downloadQR('${id}')">Descargar PNG</button>
+          `;
+          container.appendChild(card);
+
+          new QRCode(document.getElementById(`qr-${id}`), {
+            text: dynamicUrl,
+            width: 180,
+            height: 180,
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        });
+      } catch (e) {
+        container.innerHTML = '<p>No se pudo cargar links.json. Si estás probando en tu PC, abre la carpeta con un servidor local (ej. Live Server en VS Code).</p>';
+      }
+    }
+
+    function downloadQR(id) {
+      const qrDiv = document.getElementById(`qr-${id}`);
+      const canvas = qrDiv.querySelector('canvas');
+      const img = qrDiv.querySelector('img');
+      const url = canvas ? canvas.toDataURL('image/png') : img.src;
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `QR-${id}.png`;
+      a.click();
+    }
+
+    loadQRs();
+  </script>
+</body>
+</html>
