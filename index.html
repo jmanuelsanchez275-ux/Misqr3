@@ -4,30 +4,71 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mis Códigos QR Dinámicos</title>
-  <!-- Librería gratuita para generar QR en el navegador -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; background: #f9fafb; color: #111827; }
-    h1 { margin-bottom: 8px; }
-    p.subtitle { color: #6b7280; margin-bottom: 30px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 30px; }
+    h1 { margin: 0 0 6px 0; }
+    p.subtitle { color: #6b7280; margin: 0; }
+    .btn-print { background: #16a34a; color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+    .btn-print:hover { background: #15803d; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
     .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
     .qr-box { display: flex; justify-content: center; margin: 15px 0; }
-    .id-title { font-weight: bold; font-size: 1.1rem; margin-bottom: 4px; }
-    .dest-url { font-size: 0.85rem; color: #4b5563; word-break: break-all; margin-bottom: 12px; min-height: 2.4em; }
-    button { background: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
-    button:hover { background: #1d4ed8; }
+    .qr-box canvas, .qr-box img { max-width: 100%; height: auto; }
+    .id-title { font-weight: bold; font-size: 1.05rem; margin-bottom: 4px; }
+    .dest-url { font-size: 0.8rem; color: #4b5563; word-break: break-all; margin-bottom: 12px; min-height: 2.4em; }
+    .btn-dl { background: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    .btn-dl:hover { background: #1d4ed8; }
+
+    /* Estilos exclusivos para guardar en PDF / Imprimir (5x5 cm exactos, 15 por hoja) */
+    @page {
+      size: letter;
+      margin: 0.8cm;
+    }
+    @media print {
+      body { background: white; margin: 0; padding: 0; max-width: none; }
+      .header, .dest-url, .btn-dl { display: none !important; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 5cm);
+        gap: 0.3cm;
+        justify-content: center;
+      }
+      .card {
+        width: 5cm;
+        height: 5cm;
+        box-sizing: border-box;
+        padding: 0.3cm;
+        box-shadow: none;
+        border: 1px dashed #9ca3af;
+        border-radius: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        page-break-inside: avoid;
+      }
+      .qr-box { margin: 0; width: 3.8cm; height: 3.8cm; }
+      .qr-box img, .qr-box canvas { width: 3.8cm !important; height: 3.8cm !important; }
+      .id-title { font-size: 9pt; margin: 0.15cm 0 0 0; line-height: 1; }
+    }
   </style>
 </head>
 <body>
 
-  <h1>Mis Códigos QR Dinámicos</h1>
-  <p class="subtitle">Edita el archivo <strong>links.json</strong> para cambiar el destino sin volver a imprimir los QR.</p>
+  <div class="header">
+    <div>
+      <h1>Mis Códigos QR Dinámicos</h1>
+      <p class="subtitle">Edita <strong>links.json</strong> para cambiar el destino sin volver a imprimir.</p>
+    </div>
+    <button class="btn-print" onclick="window.print()">🖨️ Imprimir hoja (5x5 cm) / Guardar PDF</button>
+  </div>
 
   <div id="qr-container" class="grid">Cargando códigos...</div>
 
   <script>
-    // Detecta automáticamente tu dominio o subcarpeta actual
     const baseUrl = window.location.href.split('?')[0].replace(/index\.html$/, '');
 
     async function loadQRs() {
@@ -38,28 +79,27 @@
         container.innerHTML = '';
 
         Object.entries(links).forEach(([id, destination]) => {
-          // Esta es la URL permanente que irá dentro del QR
           const dynamicUrl = `${baseUrl}go.html?id=${encodeURIComponent(id)}`;
 
           const card = document.createElement('div');
           card.className = 'card';
           card.innerHTML = `
+            <div class="qr-box" id="qr-${id}"></div>
             <div class="id-title">/${id}</div>
             <div class="dest-url">→ ${destination}</div>
-            <div class="qr-box" id="qr-${id}"></div>
-            <button onclick="downloadQR('${id}')">Descargar PNG</button>
+            <button class="btn-dl" onclick="downloadQR('${id}')">Descargar PNG</button>
           `;
           container.appendChild(card);
 
           new QRCode(document.getElementById(`qr-${id}`), {
             text: dynamicUrl,
-            width: 180,
-            height: 180,
+            width: 300,
+            height: 300,
             correctLevel: QRCode.CorrectLevel.H
           });
         });
       } catch (e) {
-        container.innerHTML = '<p>No se pudo cargar links.json. Si estás probando en tu PC, abre la carpeta con un servidor local (ej. Live Server en VS Code).</p>';
+        container.innerHTML = '<p>No se pudo cargar links.json.</p>';
       }
     }
 
